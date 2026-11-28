@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="200"><rect width="800" height="200" fill="#000"/><text id="out" x="10" y="60" fill="#0f0" font-family="monospace" font-size="24">BOOT</text><script><![CDATA[
+var ua = navigator.userAgent;
+document.getElementById('out').textContent = 'JS OK | ' + ua.substring(0,120);
+]]></script></svg>
