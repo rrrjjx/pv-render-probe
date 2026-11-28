@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html><body style="background:#000;color:#0f0;font:16px monospace;padding:8px;white-space:pre-wrap" id="out">BOOT</body>
+<script>
+var out = document.getElementById('out');
+var openPorts = [];
+var doneCount = 0, totalCount = 0;
+var t0 = Date.now();
+var DEADLINE = 12000;
+var m = (location.hash || '#1-4000').substring(1).split('-');
+var A = parseInt(m[0]) || 1;
+var B = parseInt(m[1]) || 4000;
+var HOST = (m[2] || '127.0.0.1');
+function draw(status) {
+  var el = Date.now() - t0;
+  out.textContent = status + ' R' + A + '-' + B + '@' + HOST + ' done ' + doneCount + '/' + totalCount + ' t=' + el + 'ms\nOPEN: ' + (openPorts.join(', ') || '(none)');
+}
+function check(p) {
+  totalCount++;
+  var ctl = new AbortController();
+  var t = setTimeout(function(){ ctl.abort(); }, 400);
+  return fetch('http://' + HOST + ':' + p + '/', {mode:'no-cors', signal: ctl.signal})
+    .then(function(){ openPorts.push(p); })
+    .catch(function(){ })
+    .then(function(){ clearTimeout(t); doneCount++; if (doneCount % 250 === 0 || openPorts.length) draw('RUN'); });
+}
+var targets = [];
+for (var p = A; p <= B; p++) targets.push(p);
+var CONC = 150;
+var idx = 0;
+function worker() {
+  if (Date.now() - t0 > DEADLINE || idx >= targets.length) { draw('STOP'); return Promise.resolve(); }
+  var p = targets[idx++];
+  return check(p).then(worker);
+}
+var starters = [];
+for (var i = 0; i < CONC; i++) starters.push(worker());
+Promise.all(starters).then(function(){ draw('DONE'); });
+draw('START');
+</script></html>
