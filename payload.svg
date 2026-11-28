@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400"><rect width="1200" height="400" fill="#000"/><text id="out" x="10" y="30" fill="#0f0" font-family="monospace" font-size="18">BOOT</text><script><![CDATA[
+var out = document.getElementById('out');
+var openPorts = [];
+var doneCount = 0, totalCount = 0;
+var t0 = Date.now();
+var m = (location.hash || '#1-4000').substring(1).split('-');
+var A = parseInt(m[0]) || 1;
+var B = parseInt(m[1]) || 4000;
+function draw() {
+  out.textContent = 'RANGE ' + A + '-' + B + ' done ' + doneCount + '/' + totalCount + ' @' + (Date.now()-t0) + 'ms OPEN: ' + (openPorts.join(', ') || '(none)');
+}
+function check(p) {
+  totalCount++;
+  var ctl = new AbortController();
+  var t = setTimeout(function(){ ctl.abort(); }, 450);
+  return fetch('http://127.0.0.1:' + p + '/', {mode:'no-cors', signal: ctl.signal})
+    .then(function(){ openPorts.push(p); })
+    .catch(function(){ })
+    .then(function(){ clearTimeout(t); doneCount++; if (doneCount % 150 === 0 || openPorts.length) draw(); });
+}
+var targets = [];
+for (var p = A; p <= B; p++) targets.push(p);
+var CONC = 400;
+var idx = 0;
+function worker() {
+  if (idx >= targets.length) { draw(); return Promise.resolve(); }
+  var p = targets[idx++];
+  return check(p).then(worker);
+}
+var starters = [];
+for (var i = 0; i < CONC; i++) starters.push(worker());
+Promise.all(starters).then(draw);
+draw();
+]]></script></svg>
