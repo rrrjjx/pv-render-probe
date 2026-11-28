@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="200"><rect width="1200" height="200" fill="#000"/><text id="out" x="10" y="40" fill="#0f0" font-family="monospace" font-size="20">BOOT</text><script><![CDATA[
+var out = document.getElementById('out');
+var lines = [];
+function probe(url) {
+  return fetch(url, {mode:'no-cors'})
+    .then(function(r){ lines.push(url + ' => RESOLVED(opaque ok)'); })
+    .catch(function(e){ lines.push(url + ' => REJECT: ' + e); });
+}
+Promise.all([
+  probe('https://example.com/'),
+  probe('http://example.com/'),
+  probe('http://127.0.0.1:80/')
+]).then(function(){
+  out.textContent = lines.join(' | ');
+});
+out.textContent = 'testing...';
+]]></script></svg>
